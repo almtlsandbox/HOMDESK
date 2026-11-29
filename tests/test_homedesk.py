@@ -298,3 +298,17 @@ def test_duplicate_flagged(env, monkeypatch):
     _wait(c)
     p = c.get("/api/proposals").get_json()[0]
     assert p["duplicate_of"] == "#3"
+
+
+def test_free_port_skips_busy_port():
+    import socket
+    from homedesk.__main__ import free_port, port_in_use
+    srv = socket.socket()
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(1)
+    busy = srv.getsockname()[1]
+    try:
+        assert port_in_use("127.0.0.1", busy)
+        assert free_port("127.0.0.1", busy) != busy
+    finally:
+        srv.close()

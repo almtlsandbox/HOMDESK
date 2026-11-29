@@ -3,12 +3,29 @@ from __future__ import annotations
 
 import argparse
 import logging
+import socket
 import threading
 import webbrowser
 
 from .app import create_app
 from .config import load_config
 from . import indexer
+
+
+def port_in_use(host: str, port: int) -> bool:
+    """Vrai si un autre programme répond déjà sur ce port (fiable aussi sous Windows)."""
+    try:
+        with socket.create_connection((host, port), timeout=0.4):
+            return True
+    except OSError:
+        return False
+
+
+def free_port(host: str, port: int, tries: int = 30) -> int:
+    for p in range(port, port + tries):
+        if not port_in_use(host, p):
+            return p
+    raise SystemExit(f"Aucun port libre entre {port} et {port + tries - 1}.")
 
 
 def main() -> None:
@@ -42,6 +59,11 @@ def main() -> None:
             finally:
                 st["indexing"] = False
         threading.Thread(target=bg, daemon=True).start()
+    port = free_port(cfg.host, cfg.port)
+    if port != cfg.port:
+        print(f"\n  Le port {cfg.port} est déjà utilisé par un autre programme : HomeDesk utilise le port {port}.")
+        print(f"  Pour le fixer, mettez \"port\": {port} dans config.json.")
+        cfg.port = port
     url = f"http://{cfg.host}:{cfg.port}/"
     print(f"\n  HomeDesk est prêt : {url}\n  (Ctrl+C pour arrêter)\n")
     if not a.no_browser:
