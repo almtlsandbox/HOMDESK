@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HomeDesk</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div class="shell">
+  <nav class="side" aria-label="Navigation">
+    <a class="brand" href="#/">
+      <img src="/static/icon.svg" alt="" width="28" height="28">
+      <span>HomeDesk</span>
+    </a>
+    <div id="nav"></div>
+    <div class="house" id="house"></div>
+    <div class="lang">
+      <label for="langSel" class="sr" data-i18n="language"></label>
+      <select id="langSel" aria-label="Language">
+        <option value="fr">Français</option>
+        <option value="en">English</option>
+      </select>
+    </div>
+  </nav>
+  <main id="main" class="main" tabindex="-1"></main>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="/static/i18n.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

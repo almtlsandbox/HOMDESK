@@ -1,0 +1,16 @@
+{
+  "manuals_dir": "C:\\Maison\\Manuels",
+  "reports_dir": "C:\\Maison\\Rapports",
+  "house_name": "",
+  "house_details": "",
+  "port": 8765,
+  "default_provider": "search",
+  "ollama_url": "http://localhost:11434",
+  "ollama_model": "llama3.1",
+  "lmstudio_url": "http://localhost:1234",
+  "lmstudio_model": "",
+  "anthropic_api_key": "",
+  "anthropic_model": "claude-sonnet-5-5",
+  "openai_api_key": "",
+  "openai_model": "gpt-4o-mini"
+}
