@@ -48,6 +48,8 @@ Le script crée un environnement Python dans `.venv`, installe les dépendances,
 
 macOS ou Linux : `./start_homedesk.sh`.
 
+**Démarrage automatique (Windows)** : double-cliquez sur **`install_autostart.bat`**. HomeDesk démarrera, fenêtre réduite, à chaque ouverture de session ; ouvrez ensuite l'adresse affichée (par défaut <http://127.0.0.1:8765>). Pour annuler : **`uninstall_autostart.bat`**.
+
 ### Choisir un modèle
 
 | Mode | Confidentialité | Installation | Pour l'analyse |
@@ -129,7 +131,7 @@ Ajouter une langue : copiez le bloc `en` de `static/i18n.js`, traduisez-le, ajou
 - **Local or cloud models:** Ollama, LM Studio (nothing leaves your computer), Claude or GPT (API key), or search only.
 - **Contractors & costs**, **JSON export/import**, **French and English** UI.
 
-**Install (Windows):** install Python 3.10+, download this repo, double-click `start_homedesk.bat`, then follow the welcome screen at <http://127.0.0.1:8765>: folders → indexing → AI review → approval.
+**Install (Windows):** install Python 3.10+, download this repo, double-click `start_homedesk.bat`, then follow the welcome screen at <http://127.0.0.1:8765>: folders → indexing → AI review → approval. To start HomeDesk automatically at Windows sign-in, run `install_autostart.bat` (undo with `uninstall_autostart.bat`).
 
 | Welcome | Equipment & assistant |
 |---|---|
