@@ -94,13 +94,14 @@ def main() -> None:
             st["indexing"] = True
             c = connect(cfg.db_path)  # connexion propre à l'indexation
             try:
-                st["last_index"] = {"results": indexer.index_all(c, cfg)}
+                st["last_index"] = {"results": indexer.index_all(c, cfg, progress=app.homedesk_progress)}
                 n = sum(r["indexed"] for r in st["last_index"]["results"])
                 logging.info("indexation terminée : %s fichier(s) lu(s)", n)
             except Exception:
                 logging.exception("indexation interrompue")
             finally:
                 st["indexing"] = False
+                st["progress"] = None
                 c.close()
         threading.Thread(target=bg, daemon=True).start()
     port = free_port(cfg.host, cfg.port)

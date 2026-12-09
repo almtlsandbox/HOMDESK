@@ -44,7 +44,10 @@ def create_app(cfg: Config | None = None, config_path: Path | None = None) -> Fl
     init_db(con)
     seed(con, cfg)
     lock = threading.RLock()
-    state = {"indexing": False, "last_index": None}
+    state = {"indexing": False, "last_index": None, "progress": None}
+
+    def progress(source, done, total, current):
+        state["progress"] = {"source": source, "done": done, "total": total, "current": current}
     local = threading.local()
 
     def db():
@@ -449,15 +452,16 @@ def create_app(cfg: Config | None = None, config_path: Path | None = None) -> Fl
     def reindex():
         force = bool(body().get("force"))
         if state["indexing"]:
-            return jsonify({"status": "busy"}), 409
+            return jsonify({"status": "busy", "error": "busy", "progress": state["progress"]}), 409
 
         def run():
             state["indexing"] = True
             c = connect(cfg.db_path)
             try:
-                state["last_index"] = {"date": date.today().isoformat(), "results": indexer.index_all(c, cfg, force)}
+                state["last_index"] = {"date": date.today().isoformat(), "results": indexer.index_all(c, cfg, force, progress)}
             finally:
                 state["indexing"] = False
+                state["progress"] = None
                 c.close()
 
         if body().get("wait"):
@@ -468,7 +472,7 @@ def create_app(cfg: Config | None = None, config_path: Path | None = None) -> Fl
 
     @app.get("/api/index")
     def index_status():
-        return jsonify({"indexing": state["indexing"], "last_index": state["last_index"]})
+        return jsonify({"indexing": state["indexing"], "last_index": state["last_index"], "progress": state["progress"]})
 
     # ---------- recherche et assistant ----------
     @app.get("/api/search")
@@ -599,4 +603,5 @@ def create_app(cfg: Config | None = None, config_path: Path | None = None) -> Fl
     app.homedesk_con = con
     app.homedesk_state = state
     app.homedesk_lock = lock
+    app.homedesk_progress = progress
     return app

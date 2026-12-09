@@ -118,8 +118,9 @@ def _equipment_for_folder(con, folder: str) -> int | None:
     return cur.lastrowid
 
 
-def index_source(con, source: str, base: str | Path, force: bool = False) -> dict:
-    """Indexe un dossier. source = 'manuals' ou 'reports'."""
+def index_source(con, source: str, base: str | Path, force: bool = False, progress=None) -> dict:
+    """Indexe un dossier. source = 'manuals' ou 'reports'.
+    progress(source, fait, total, fichier) est appelé avant chaque fichier."""
     stats = {"source": source, "base": str(base or ""), "found": 0, "indexed": 0, "skipped": 0,
              "removed": 0, "errors": [], "no_text": []}
     if not base:
@@ -131,10 +132,12 @@ def index_source(con, source: str, base: str | Path, force: bool = False) -> dic
         return stats
 
     seen = set()
-    for path in sorted(base.rglob("*")):
-        if not path.is_file() or path.name.startswith(("~$", ".")) or path.name.lower() == "desktop.ini":
-            continue
+    files = [p for p in sorted(base.rglob("*"))
+             if p.is_file() and not p.name.startswith(("~$", ".")) and p.name.lower() != "desktop.ini"]
+    for n, path in enumerate(files):
         rel = path.relative_to(base).as_posix()
+        if progress:
+            progress(source, n, len(files), rel)
         seen.add(rel)
         stats["found"] += 1
         st = path.stat()
@@ -203,10 +206,11 @@ def index_source(con, source: str, base: str | Path, force: bool = False) -> dic
     return stats
 
 
-def index_all(con, cfg, force: bool = False) -> list[dict]:
+def index_all(con, cfg, force: bool = False, progress=None) -> list[dict]:
+    # les rapports d'abord : peu nombreux et les plus utiles
     return [
-        index_source(con, "manuals", cfg.manuals_dir, force),
-        index_source(con, "reports", cfg.reports_dir, force),
+        index_source(con, "reports", cfg.reports_dir, force, progress),
+        index_source(con, "manuals", cfg.manuals_dir, force, progress),
     ]
 
 

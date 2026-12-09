@@ -496,11 +496,21 @@ function viewAssistant() {
 }
 
 // ---------- documents ----------
+function indexBanner(st) {
+  const p = st.progress;
+  if (!st.indexing) return "";
+  const pct = p && p.total ? Math.round((p.done / p.total) * 100) : 0;
+  return `<div class="card" style="margin-bottom:14px;border:2px solid var(--accent)">
+    <div class="small"><b>${esc(t("indexing"))}</b> ${p ? `${esc(p.source === "reports" ? t("docs_reports") : t("docs_manuals"))} · ${p.done}/${p.total} · ${esc(p.current)}` : ""}</div>
+    <div class="bar"><i style="width:${pct}%"></i></div><div class="tiny muted" style="margin-top:6px">${esc(t("indexing_hint"))}</div></div>`;
+}
 async function viewDocuments(src = "reports") {
-  const docs = await api(`/api/documents?source=${src}`);
+  clearTimeout(S.poll);
+  const [docs, st] = await Promise.all([api(`/api/documents?source=${src}`), api("/api/index")]);
   const byFolder = {};
   docs.forEach((d) => (byFolder[d.folder || "—"] ||= []).push(d));
-  page(`${header(t("nav_documents"), `<button class="btn" id="reidx">${esc(t("reindex"))}</button>`)}
+  page(`${header(t("nav_documents"), `<button class="btn" id="reidx" ${st.indexing ? "disabled" : ""}>${esc(t("reindex"))}</button>`)}
+    ${indexBanner(st)}
     <div class="pills"><button class="pill ${src === "reports" ? "on" : ""}" data-s="reports">${esc(t("docs_reports"))}</button><button class="pill ${src === "manuals" ? "on" : ""}" data-s="manuals">${esc(t("docs_manuals"))}</button></div>
     <div class="small muted" style="margin-bottom:12px"><code>${esc(src === "reports" ? S.cfg.reports_dir : S.cfg.manuals_dir)}</code> · ${docs.length}</div>
     ${Object.entries(byFolder).map(([f, l]) => `<section class="card" style="margin-bottom:14px"><h3 style="margin-bottom:6px">${esc(f)}${l[0].equipment_id ? ` · <a href="#/equipment/${l[0].equipment_id}" class="small">${esc(l[0].equipment)}</a>` : ""}</h3>
@@ -508,13 +518,16 @@ async function viewDocuments(src = "reports") {
         <span class="tiny muted">${d.pages ? " · " + esc(t("pages", { n: d.pages })) : ""}${d.kind === "pdf" && d.indexed_chars < 50 ? " · " + esc(t("no_text")) : ""}</span></div></div>`).join("")}</section>`).join("") || `<div class="card empty">${esc(t("empty"))}</div>`}`);
   $$("[data-s]").forEach((b) => (b.onclick = () => viewDocuments(b.dataset.s)));
   $("#reidx").onclick = () => reindex(() => viewDocuments(src));
+  if (st.indexing) S.poll = setTimeout(() => { if (location.hash.startsWith("#/documents")) viewDocuments(src); }, 3000);
 }
 async function reindex(after) {
-  toast(t("indexing"));
-  const r = await api("/api/index", { method: "POST", body: { wait: true } });
-  const n = (r.results || []).reduce((s, x) => s + x.found, 0);
-  toast(t("reindex_done", { n }));
-  after && after();
+  try {
+    await api("/api/index", { method: "POST", body: {} });
+    toast(t("indexing"));
+  } catch (err) {
+    toast(err.message === "busy" ? t("indexing_busy") : `${t("error")} : ${err.message}`);
+  }
+  after && setTimeout(after, 600);
 }
 
 // ---------- entrepreneurs ----------
