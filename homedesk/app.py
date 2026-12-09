@@ -45,9 +45,14 @@ def create_app(cfg: Config | None = None, config_path: Path | None = None) -> Fl
     seed(con, cfg)
     lock = threading.RLock()
     state = {"indexing": False, "last_index": None}
+    local = threading.local()
 
     def db():
-        return con
+        """Connexion propre au fil d'exécution de la requête (jamais partagée entre fils)."""
+        c = getattr(local, "con", None)
+        if c is None:
+            c = local.con = connect(cfg.db_path)
+        return c
 
     # ---------- utilitaires ----------
     def body() -> dict:
@@ -448,11 +453,12 @@ def create_app(cfg: Config | None = None, config_path: Path | None = None) -> Fl
 
         def run():
             state["indexing"] = True
+            c = connect(cfg.db_path)
             try:
-                with lock:
-                    state["last_index"] = {"date": date.today().isoformat(), "results": indexer.index_all(db(), cfg, force)}
+                state["last_index"] = {"date": date.today().isoformat(), "results": indexer.index_all(c, cfg, force)}
             finally:
                 state["indexing"] = False
+                c.close()
 
         if body().get("wait"):
             run()
@@ -592,4 +598,5 @@ def create_app(cfg: Config | None = None, config_path: Path | None = None) -> Fl
 
     app.homedesk_con = con
     app.homedesk_state = state
+    app.homedesk_lock = lock
     return app

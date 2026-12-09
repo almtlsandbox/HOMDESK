@@ -174,9 +174,14 @@ CREATE TABLE IF NOT EXISTS maintenance_log (
 
 
 def connect(path: Path | str) -> sqlite3.Connection:
-    con = sqlite3.connect(str(path), check_same_thread=False)
+    """Une connexion par fil d'exécution. WAL : les lectures ne bloquent pas l'écriture,
+    et une écriture attend (busy_timeout) au lieu d'échouer si une autre est en cours."""
+    con = sqlite3.connect(str(path), timeout=30, check_same_thread=False)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys = ON")
+    con.execute("PRAGMA busy_timeout = 30000")
+    if str(path) != ":memory:":
+        con.execute("PRAGMA journal_mode = WAL")
     return con
 
 

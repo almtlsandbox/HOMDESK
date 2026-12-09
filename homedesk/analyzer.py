@@ -205,8 +205,16 @@ def start(con, cfg, lock, scope: str = "reports", provider: str | None = None, m
                           (scope, provider, llm.model_for(provider, cfg, model), len(steps)))
         con.commit()
     run_id = cur.lastrowid
-    t = threading.Thread(target=_run, args=(con, cfg, lock, run_id, steps, provider, model, lang), daemon=True)
-    t.start()
+
+    def worker():
+        from .db import connect
+        c = connect(cfg.db_path)  # connexion propre au fil d'analyse
+        try:
+            _run(c, cfg, lock, run_id, steps, provider, model, lang)
+        finally:
+            c.close()
+
+    threading.Thread(target=worker, daemon=True).start()
     return run_id
 
 

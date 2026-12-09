@@ -192,6 +192,7 @@ def index_source(con, source: str, base: str | Path, force: bool = False) -> dic
         if kind == "pdf" and total < 50:
             stats["no_text"].append(rel)
         stats["indexed"] += 1
+        con.commit()  # enregistrer fichier par fichier : ne jamais bloquer l'application longtemps
 
     for r in con.execute("SELECT id, rel_path FROM documents WHERE source=?", (source,)).fetchall():
         if r["rel_path"] not in seen:
